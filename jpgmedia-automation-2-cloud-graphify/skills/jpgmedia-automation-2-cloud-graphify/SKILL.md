@@ -1,0 +1,75 @@
+---
+name: "jpgmedia-automation-2-cloud-graphify"
+description: "JPEG Media 2-Cloud-Graphify: JPGMEDIA 2 in versione CLOUD con mappa Graphify del progetto. Produce e renderizza un episodio interamente nel cloud mentre il PC di Sergio è spento, consulta prima graphify-out/ per risparmiare token e a fine lavoro aggiorna la mappa e fa commit + push su GitHub. Usala per \"JPGMEDIA 2 cloud graphify\", \"JPEG Media 2-Cloud-Graphify\", \"cloud con graphify\"."
+---
+
+# JPGMEDIA AUTOMATION 2 — CLOUD — GRAPHIFY
+
+Versione cloud di `jpgmedia-automation-2`, con in più le regole Graphify (sezioni 0-bis e 5-bis). La skill originale e la skill `jpgmedia-automation-2-cloud` restano intatte. Tutti gli automatismi cloud qui sotto valgono come nella versione cloud.
+
+## 0-bis. Graphify all'avvio (obbligatorio, prima di qualsiasi altro lavoro)
+Nel progetto di lavoro (la cartella del canale/episodio su cui si lavora, di solito la radice del repo git) controlla se esistono **entrambi** `graphify-out/GRAPH_REPORT.md` e `graphify-out/graph.json`.
+- **Se mancano**: installa Graphify (https://github.com/Graphify-Labs/graphify.git), nell'ordine:
+  1. `uv tool install graphifyy && graphify install`
+  2. se `uv` non c'è: `pipx install graphifyy && graphify install`
+  3. se nemmeno `pipx`: `pip install graphifyy && graphify install`
+  Poi esegui `/graphify .` nella radice del progetto e aspetta che crei `graphify-out/`.
+- **Se esistono già**: leggi PRIMA `graphify-out/GRAPH_REPORT.md` (e, se serve, cerca in `graphify-out/graph.json`) per capire dove stanno file, script e dati. Solo dopo apri i file specifici che servono: niente ricerche su più file né riletture di script lunghi se la mappa basta. Scopo: risparmiare token.
+- Se l'installazione fallisce, dillo a Sergio in una riga e prosegui con la produzione senza mappa (non bloccare il video).
+
+## 0. Come si usa (obbligatorio)
+1. Carica PRIMA la skill originale `jpgmedia-automation-2` con lo strumento Skill e seguila tutta: 15 step, standard audio, costo zero, controllo copertine, community, calendario, titoli, Meta.
+2. Questo file elenca SOLO le differenze per il cloud. Dove c'è contrasto, vale questo file.
+3. I file tecnici (`references/note_tecniche_render.md`, `references/note_produzione.md`, `scripts/`) si leggono dalla cartella della skill originale.
+
+## 1. Flusso che Sergio ha chiesto (2026-11-18)
+Sergio dà il comando → Claude lavora nel cloud → Sergio può spegnere il PC → Claude avvisa quando tutto è pronto → Sergio riaccende, scarica i file finali, carica su YouTube.
+Il PC NON serve per generare, montare o renderizzare.
+
+## 2. Cartelle (al posto di D:\ e del Desktop)
+- Episodio: `/mnt/project-files/<canale>/<Canale> - <Episodio>/` con le stesse sottocartelle dello step 10 (`Script_and_Voice`, `Audio_SFX`, `Visual_Assets`, `Metadata`) più `montaggio/` e `FINALE/`.
+- Archivio audio del canale (SFX e BGM da riciclare, inventario_sfx.md, inventario_bgm.md): `/mnt/project-files/<canale>/archivio_audio/`. La prima volta, se manca, copialo dal PC (vedi punto 3) quando il PC è acceso.
+- `/mnt/project-files` è una cartella di rete: percorsi con barra finale, mai cercare in tutta la cartella, rileggere un file condiviso ~10 s dopo averlo scritto.
+
+## 3. Portare file dal PC al cloud (solo voce e archivio)
+- Strada preferita: Sergio carica la registrazione della voce nel thread. I file arrivano in `/mnt/project-files/uploads/hearth/` senza estensione: riconosci il formato con `ffprobe`, rinomina e copia in `Script_and_Voice/`.
+- Se il PC è acceso e collegato al thread: `device_stage_files` (max 400 MB per file, wav grandi → FLAC lossless). Farlo PRIMA di qualsiasi sessione Remote Control.
+- Immagini, clip, musica (Google Cloud o Kie) si generano già nel cloud e si salvano direttamente nella cartella episodio: niente passaggio via Artifact.
+
+## 4. Render nel cloud (sostituisce "render a pezzi seguito da Claude" punti 0, 4, 5, 6, 7)
+Restano validi i punti 1, 2, 3 della regola originale: prova breve di tutta la catena, pezzi da ~3,5 min tagliati nelle pause, uno alla volta, unione con concat `-c copy` + `mix_dopo.wav` una sola volta, `qc_render.py`, RENDER_OK.txt / RENDER_ERRORE.txt. Hyperframes 0.8.x ha il timeout fisso di 5 min sull'unione: per questo si lavora a pezzi anche nel cloud.
+1. **Preparazione**: controlla `node`, `ffmpeg`, Chromium (già presenti). Installa `hyperframes@0.8.77`. Copia il progetto di montaggio in una cartella di lavoro locale (scratchpad), non renderizzare direttamente sulla cartella di rete.
+2. **Spazio**: il disco della sessione è limitato (~28 GB). Mai `--format mov`. Appena un pezzo è finito e controllato, copialo in `<episodio>/montaggio/renders/pezzi/NN.mp4` e cancella la copia locale.
+3. **Prova misurata**: 2 pezzi da 15 s. Misura i fps reali e dai a Sergio la stima vera dell'ora di fine (nel suo fuso orario), non a occhio.
+4. **Anteprima PRIMA/DOPO** di ~30 s (standard audio): allegala nel thread. Il render completo parte solo dopo l'ok di Sergio. Dopo l'ok gli dici: "Puoi spegnere il PC."
+5. **Esecuzione**: ogni pezzo in background (comando in background, poi attesa con Monitor, mai sleep o cicli di attesa). Un pezzo fallito si rifà da solo, con `--debug`.
+6. **Ripresa**: dopo ogni pezzo aggiorna `<episodio>/montaggio/RIPRENDI_DA_QUI.md` (pezzi fatti, prossimo pezzo, comando). Se la sessione cloud si chiude a metà, un nuovo thread riparte da lì senza rifare i pezzi già salvati.
+7. **Avvisi**: avanzamento solo sulla checklist (n/N pezzi, ora di fine stimata). Un messaggio a Sergio solo a video pronto o se c'è un problema.
+8. **Finale**: unione, QC (durata, -14 LUFS ±1, picco ≤ -1 dBTP, freezedetect, fotogrammi a cavallo dei tagli). Se il file è molto grande ricodifica a ~16 Mbps (qualità invariata su YouTube). Long e Short con il titolo scelto vanno in `<episodio>/FINALE/`.
+
+## 5-bis. Prima della consegna: mappa + GitHub (obbligatorio)
+Prima di dichiarare concluso il lavoro e di scrivere "✅ Video pronto":
+1. Aggiorna la mappa: `graphify update .` (oppure `/graphify --update`) nella radice del progetto.
+2. Pubblica su GitHub, includendo `graphify-out/`:
+   `git add .` → `git commit -m "<Canale> - <Episodio>: produzione cloud + mappa graphify"` → `git push`
+3. Controlla che il push sia riuscito (`git status` pulito, ramo allineato con il remoto). Se il push fallisce (nessun remoto, credenziali, file troppo grandi per GitHub), dillo a Sergio con l'errore esatto: il messaggio "✅ Video pronto" parte solo dopo push riuscito o dopo aver segnalato il problema.
+- Video e audio pesanti (mp4, wav, flac, pezzi di render) NON vanno su GitHub: limite 100 MB per file. Se mancano, aggiungili a `.gitignore` prima di `git add .`.
+
+## 5. Consegna a Sergio
+- Messaggio che inizia con "✅ Video pronto" e allega i file di `FINALE/` (long, Short, copertine, pacchetto metadati). Sergio li scarica dalla Libreria del progetto quando riaccende il PC.
+- **Prima volta**: prova il download con Sergio su un file piccolo prima di promettere che funziona con quello grande. Se il file grande non si scarica dalla Libreria: con il PC acceso e collegato, copia sul disco con `device_commit_files` a fettine da 24 MB, riunite con `copy /b` (regola originale).
+- Chiudi con COSA FAI ORA: 1. accendi il PC; 2. scarica i file; 3. carica su YouTube; 4. scrivimi la data d'uscita.
+
+## 6. File che vivono sul PC (YOUTUBE_DA_FARE.md, cartelle su D:)
+- Il commento fissato automatico e l'attività `setarte-meta-ogni-mattina` girano sul PC e leggono `D:\LA MUCCA ROSSA\CANALI\SETARTE\YOUTUBE_DA_FARE.md`: non cambiano.
+- Se il PC è raggiungibile: aggiorna il file su D: (backup prima).
+- Se è spento: scrivi le righe in `/mnt/project-files/setarte/DA_APPLICARE_SU_PC.md` e applicale alla prossima accensione. Dillo a Sergio in una riga.
+- Copia di archivio dell'episodio sul PC: solo se Sergio la chiede.
+
+## 7. Pulizia
+Nel cloud non c'è il Cestino: cancellare è definitivo. A episodio finito, e solo dopo che Sergio conferma di aver scaricato i file, chiedi l'ok e poi elimina pezzi e intermedi. Restano: finali, pacchetti, tracce separate (voce, BGM, SFX) e progetto di montaggio.
+
+## 8. Step 15 (costi)
+Aggiungi la riga "Rendering: cloud, 0 crediti (solo token di controllo)" e il tempo reale di render.
+
+Regole generali di Sergio: un passo alla volta, sezione COSA FAI ORA con la risposta esatta da scrivere, italiano semplice.
