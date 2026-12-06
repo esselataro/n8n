@@ -95,4 +95,15 @@ Nel cloud non c'è il Cestino: cancellare è definitivo. A episodio finito, e so
 ## 8. Step 15 (costi)
 Aggiungi la riga "Rendering: cloud, 0 crediti (solo token di controllo)" e il tempo reale di render.
 
+## 9. Chiusura Episodio e Pulizia Totale Post-Pubblicazione
+Si attiva quando Sergio comunica che un video è pubblicato (da cellulare nel cloud o dal PC).
+1. **Tre dati obbligatori**: link YouTube, data di pubblicazione, titolo. Se ne manca anche uno, chiedilo e non cancellare nulla finché non ci sono tutti e tre.
+2. **Registro permanente**: aggiungi una riga in `storico_pubblicazioni.md` nella cartella del canale dentro la repository (se il canale non ha una cartella sua, nella radice della repo). Se il file non esiste, crealo con l'intestazione `| Data | Titolo | Link YouTube |` e `|---|---|---|`. Una riga per episodio: `| AAAA-MM-GG | <Titolo> | <link> |`. Le righe vecchie non si toccano mai.
+3. **Pulizia della repository**: elimina tutti i file e le sottocartelle di lavorazione di QUELL'episodio (script dell'episodio, `.srt`, JSON, prompt, asset, cartelle temporanee), con `git rm -r` sulla cartella episodio. Restano intatti SOLO: la skill, gli script generali riutilizzabili, `.gitignore`, `storico_pubblicazioni.md` e `graphify-out/`.
+   - Prima di cancellare, elenca a te stesso i percorsi: devono stare tutti dentro la cartella dell'episodio pubblicato. Se un file è condiviso con altri episodi o non sei sicuro che sia solo di quell'episodio, NON cancellarlo e chiedi a Sergio.
+   - Non toccare altri episodi, né i file pesanti fuori dalla repository (su D: o in `FINALE/`): per quelli vale la sezione 7.
+   - I file cancellati restano recuperabili dalla cronologia di git.
+4. **Mappa e GitHub**: `graphify update .` (oppure `/graphify --update`), poi `git add -A` → `git commit -m "Archiviato e pulito episodio: <Titolo>"` → `git push`. Prima del commit vale il controllo 50 MB della sezione 5-bis. Verifica che il push sia riuscito; se fallisce, riporta l'errore esatto.
+5. **Conferma a Sergio**: messaggio che inizia con "✅ Episodio archiviato", con data, titolo e link registrati, numero di file eliminati dalla repository e conferma che il push su GitHub è riuscito.
+
 Regole generali di Sergio: un passo alla volta, sezione COSA FAI ORA con la risposta esatta da scrivere, italiano semplice.
