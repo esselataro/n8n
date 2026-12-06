@@ -106,4 +106,19 @@ Si attiva quando Sergio comunica che un video è pubblicato (da cellulare nel cl
 4. **Mappa e GitHub**: `graphify update .` (oppure `/graphify --update`), poi `git add -A` → `git commit -m "Archiviato e pulito episodio: <Titolo>"` → `git push`. Prima del commit vale il controllo 50 MB della sezione 5-bis. Verifica che il push sia riuscito; se fallisce, riporta l'errore esatto.
 5. **Conferma a Sergio**: messaggio che inizia con "✅ Episodio archiviato", con data, titolo e link registrati, numero di file eliminati dalla repository e conferma che il push su GitHub è riuscito.
 
+## 10. Sincronizzazione Automatica Locale (Fetch / Pull e Allineamento PC)
+Si attiva all'avvio di ogni sessione in locale sul PC, e ogni volta che Sergio chiede di allineare o scaricare dal cloud. Si fa PRIMA della sezione 0-bis, così la mappa `graphify-out/` letta è quella aggiornata dal cloud.
+1. `git fetch origin main`, poi `git status --porcelain`.
+2. **Nessuna modifica locale** (output vuoto): `git pull --ff-only origin main` in automatico. Arrivano file leggeri, `graphify-out/` e le pulizie fatte dal cloud, senza passare da GitHub Desktop.
+3. **Modifiche locali in sospeso**: FERMATI. Niente pull, niente stash, niente reset. Mostra a Sergio l'elenco dei file modificati e chiedi cosa fare.
+4. Se `--ff-only` fallisce (storie divergenti): fermati e riporta l'errore esatto. Mai `git reset --hard`, mai `git push --force`.
+
+**Comando rapido** (script della skill: `scripts/allinea_pc.ps1`, da questa cartella della skill):
+```powershell
+powershell -ExecutionPolicy Bypass -File "<cartella skill>\scripts\allinea_pc.ps1" -Repo "<radice repo>"
+```
+- Fa i punti 1-4 da solo. Esce con 0 = allineato, 2 = fermato per modifiche locali, 1 = errore.
+- Con `-SpostaSu "D:\LA MUCCA ROSSA\CANALI\<CANALE>\<cartella>"` sposta anche su D: i file di lavoro ignorati da git (video, audio, `output_video/`, `render_temp/`), mantenendo le sottocartelle. Non sovrascrive file già presenti su D:, non tocca i file tracciati da git, rifiuta una destinazione dentro la repository. Usalo solo quando Sergio chiede di spostare o pulire i file di lavoro.
+- Lo script non fa mai push, reset, force o cancellazioni nella cronologia git.
+
 Regole generali di Sergio: un passo alla volta, sezione COSA FAI ORA con la risposta esatta da scrivere, italiano semplice.
