@@ -17,6 +17,27 @@ Nel progetto di lavoro (la cartella del canale/episodio su cui si lavora, di sol
 - **Se esistono già**: leggi PRIMA `graphify-out/GRAPH_REPORT.md` (e, se serve, cerca in `graphify-out/graph.json`) per capire dove stanno file, script e dati. Solo dopo apri i file specifici che servono: niente ricerche su più file né riletture di script lunghi se la mappa basta. Scopo: risparmiare token.
 - Se l'installazione fallisce, dillo a Sergio in una riga e prosegui con la produzione senza mappa (non bloccare il video).
 
+## 0-ter. Spazio e file pesanti (regole vincolanti)
+**Separazione Cloud / PC locale**
+- Su GitHub si sincronizzano SOLO file leggeri: script Python, testi, sottotitoli `.srt`, metadati, JSON, copertine e `graphify-out/`.
+- MAI in `git add` / `git commit` / `git push`: `.mp4`, `.mov`, `.mkv`, `.avi`, `.wav`, `.flac`, né qualsiasi file sopra 50 MB (anche se ha un'altra estensione).
+- I video e gli audio pesanti generati nel cloud (render della sezione 4) restano FUORI dalla repository: in `<episodio>/montaggio/renders/` e `<episodio>/FINALE/` sulla cartella di progetto, mai dentro la cartella git.
+- Gli script di montaggio e rendering finale si scrivono in modo che, eseguiti in locale sul PC, salvino video e asset pesanti direttamente su disco `D:`, fuori dalla repository: cartella di uscita presa da un parametro `--out` o dalla variabile `JPG_OUT_DIR`, con valore predefinito sul PC `D:\LA MUCCA ROSSA\CANALI\<CANALE>\<Canale> - <Episodio>\` (sottocartelle `output_video/` e `render_temp/`). Lo script si ferma con errore se la cartella di uscita è dentro la repository.
+
+**Protezione automatica `.gitignore`** (all'avvio, dopo 0-bis, e di nuovo prima di ogni commit)
+- Verifica o crea `.gitignore` nella radice della repository; aggiungi le righe mancanti, senza cancellare quelle già presenti:
+  ```
+  *.mp4
+  *.mov
+  *.mkv
+  *.avi
+  *.wav
+  *.flac
+  output_video/
+  render_temp/
+  ```
+- Un file pesante già tracciato da git prima di questa regola: `git rm --cached <file>` (resta sul disco, esce solo da git) e dillo a Sergio in una riga.
+
 ## 0. Come si usa (obbligatorio)
 1. Carica PRIMA la skill originale `jpgmedia-automation-2` con lo strumento Skill e seguila tutta: 15 step, standard audio, costo zero, controllo copertine, community, calendario, titoli, Meta.
 2. Questo file elenca SOLO le differenze per il cloud. Dove c'è contrasto, vale questo file.
@@ -53,7 +74,9 @@ Prima di dichiarare concluso il lavoro e di scrivere "✅ Video pronto":
 2. Pubblica su GitHub, includendo `graphify-out/`:
    `git add .` → `git commit -m "<Canale> - <Episodio>: produzione cloud + mappa graphify"` → `git push`
 3. Controlla che il push sia riuscito (`git status` pulito, ramo allineato con il remoto). Se il push fallisce (nessun remoto, credenziali, file troppo grandi per GitHub), dillo a Sergio con l'errore esatto: il messaggio "✅ Video pronto" parte solo dopo push riuscito o dopo aver segnalato il problema.
-- Video e audio pesanti (mp4, wav, flac, pezzi di render) NON vanno su GitHub: limite 100 MB per file. Se mancano, aggiungili a `.gitignore` prima di `git add .`.
+- Prima di `git add .` ricontrolla `.gitignore` (sezione 0-ter). Dopo `git add .` e prima di `git commit`, controlla i file in stage sopra 50 MB:
+  `git diff --cached --name-only -z | xargs -0 -r stat -c '%s %n' | awk '$1>50000000'`
+  Se esce qualcosa: `git reset -- <file>`, aggiungilo a `.gitignore` e rifai il controllo. Il commit parte solo con output vuoto.
 
 ## 5. Consegna a Sergio
 - Messaggio che inizia con "✅ Video pronto" e allega i file di `FINALE/` (long, Short, copertine, pacchetto metadati). Sergio li scarica dalla Libreria del progetto quando riaccende il PC.
